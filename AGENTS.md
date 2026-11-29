@@ -76,7 +76,38 @@ Para cambios no triviales, antes de editar: explica la implementación actual, q
 
 ## Git
 
-Mantén los cambios limitados a la tarea. No hagas `commit`, `push`, `force push`, cambios de rama, merge ni rebase salvo petición explícita o necesidad real. No elimines ni sobrescribas cambios del usuario. Nunca subas `.env.local`, credenciales, tokens, claves privadas ni secretos.
+Mantén los cambios limitados a la tarea y sigue el flujo por petición descrito abajo. No hagas `force push` ni rebase salvo petición explícita o necesidad real. No elimines ni sobrescribas cambios del usuario. Nunca subas `.env.local`, credenciales, tokens, claves privadas ni secretos.
+
+## Flujo de trabajo por petición
+
+Aplicar siempre, sin que el usuario tenga que recordarlo, a toda petición que implique cambiar el repositorio (código, configuración o documentación). No aplica a consultas, explicaciones o diagnósticos que no cambian archivos. Si falta una decisión que afecta a datos, acceso o compatibilidad, preguntar antes de crear el issue o de implementar.
+
+1. **Issue.** Crear un issue en GitHub (`gh issue create`) con objetivo o problema, alcance, cambios previstos y criterios de aceptación, con la etiqueta `bug`, `enhancement` o `documentation`.
+
+2. **Rama.** Desde `dev` actualizada, crear la rama vinculada al issue y cambiar a ella: `gh issue develop <n> --base dev --name <tipo>/<descripcion-corta> --checkout`, con el tipo `feature`, `fix` o `docs`. Comprobar antes `git status` y no arrastrar cambios ajenos.
+
+   - **Cambios grandes**: requieren spec los cambios de comportamiento visible para el usuario, incluidos textos funcionales, límites y validaciones; contratos con sistemas externos; autenticación, autorización o datos personales; persistencia o modelo de datos; dependencias; arquitectura o infraestructura. Seguir la skill `sdd`: en la rama, crear o actualizar primero la spec y obtener la aprobación explícita del usuario; después el plan, y su aprobación; y solo entonces implementar.
+   - **Cambios pequeños**: no requieren spec las correcciones de errores que restauran el comportamiento especificado o claramente esperado, los cambios de documentación, los cambios de estilo sin impacto funcional y las actualizaciones de dependencias de parche. Implementar directamente y, si afectan a una spec, actualizarla al final (paso 4).
+   - Si no está claro en qué grupo cae, preguntar al usuario antes de implementar.
+
+3. **Implementación y validación.** Implementar en la rama y validar según «Comandos y verificación». Presentar al usuario los cambios, las validaciones hechas y las pruebas manuales que debe hacer. No hacer commit, push ni merge hasta que el usuario dé la implementación por validada. Antes de esa validación, advertir de que el push a `main` puede desplegar en producción, si aplica; cuando sea así, obtener también autorización explícita para ese despliegue.
+
+4. **Documentación.** Antes de cerrar, actualizar la documentación afectada (en los cambios grandes, la spec ya está aprobada: aquí se completan la trazabilidad, las tareas y lo que haya cambiado durante la implementación):
+
+   - las specs de `specs/NNN-*/`: requisitos nuevos o modificados en EARS con la fecha y el issue de origen, casos límite, trazabilidad en `plan.md` y una tarea marcada como hecha en `tasks.md` con la validación realizada;
+   - `MEMORY.md`, si cambia el estado funcional o técnico actual (describe el estado actual, no un historial).
+
+   Si el cambio no altera ningún comportamiento documentado, indicarlo en lugar de forzar una actualización.
+
+5. **Cierre al validar.** Cuando el usuario dé por validada la implementación, sin necesidad de que lo pida otra vez:
+
+   1. Commit en la rama, separando código y documentación si conviene. El commit principal termina con `Fixes #<n>` para que el issue se cierre al llegar a `main`; los demás usan `Refs #<n>`.
+   2. Push de la rama.
+   3. `git checkout dev`, actualizarla con `origin/dev` (solo fast-forward), `git merge --no-ff <rama>` y push de `dev`.
+   4. `git checkout main`, actualizarla con `origin/main` (solo fast-forward), `git merge --no-ff dev` y push de `main`.
+   5. Volver a `dev` y confirmar que no quedan cambios pendientes y que el issue está cerrado.
+
+6. **Fallos de GitHub.** Si `gh` devuelve errores 5xx, no encadenar más pasos a ciegas: comprobar el estado real (issues creados, ramas, commits y pushes) antes de reintentar, para no duplicar issues ni dejar merges a medias. Si se crea un issue duplicado, cerrarlo como `not planned` con referencia al bueno.
 
 ## Al terminar una tarea relevante
 

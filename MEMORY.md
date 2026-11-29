@@ -40,7 +40,7 @@ Actualmente la aplicación permite:
 - Jest para tests (bloqueado, ver problemas conocidos); los gates reales de las specs usan `node --test` (499/499 en verde a 2026-11-17).
 - OpenAI para generación de menús.
 
-### Estado de las specs (rama `feature/specs`, todo sin commitear)
+### Estado de las specs
 
 - 001 Autenticación y sesión: **T1–T10 hechas y validadas funcionalmente en local** (RF-1–RF-12). Cerrada el 2026-11-15.
 - 002 Perfil de usuario: T1–T10 hechas y verificadas en local.
@@ -48,7 +48,7 @@ Actualmente la aplicación permite:
 - 004 Menús semanales: T1–T9 hechas y verificadas en local y navegador.
 - 005 Inventario de congeladores: replanificada (las T1–T10 antiguas con sharing quedaron invalidadas); nuevas T1–T8 hechas y verificadas en local.
 - 011 Sistema de migraciones Supabase: T1–T8 hechas.
-- 007 Alertas del congelador: spec, plan y tareas aprobados; **T1–T8 hechas y verificadas en local** (rama `feature/alertascongelador`, sin commitear). **Falta T9: crear `CRON_SECRET` en Vercel y desplegar, en ese orden.** La migración ya está aplicada en remoto.
+- 007 Alertas del congelador: **T1–T9 hechas; spec cerrada y en producción desde el 2026-11-18.** Primera ejecución programada con `200` y correo recibido con los 11 elementos acumulados.
 - No existen ni se han reservado las specs 006, 008, 009 ni 010: el hueco de numeración hasta 011 es solo eso. 011 se numeró aparte por ser infraestructura, no funcionalidad de producto.
 
 ### Migraciones
@@ -88,7 +88,7 @@ Actualmente la aplicación permite:
 - `tests/run-tests.ts` referencia scripts npm inexistentes.
 - Actualmente no existe un script `npm test`.
 - La suite Jest no debe considerarse fiable hasta resolver estos problemas.
-- **Hasta que se despliegue la spec 007, el cron de alertas sigue devolviendo 403 en producción** y no ha entregado ningún aviso desde febrero: el código antiguo buscaba el user-agent `vercel cron` (con espacio) y Vercel envía `vercel-cron/1.0`. Por la vía de administrador (`/admin`) sí funcionaba. Hay 11 elementos en producción por encima del umbral; el primer aviso correcto los incluirá todos.
+- Para revisar el cron en Vercel: «Runtime Logs» no muestra nada cuando la ruta va bien (no escribe por consola); su ejecución está en «Request Logs». Con la CLI, `vercel logs` filtra por la rama git actual: usar `--branch main`.
 - Hay listas de administradores por correo escritas en el código, con una dirección personal, en un repositorio público: `lib/auth.ts` (~línea 181), `lib/auth-client.ts` (`ADMIN_EMAILS`) y `app/api/admin/fix-missing-profiles/route.ts`. Además `app/test-email/page.tsx` precarga esa dirección. Detectado durante la spec 007; no se ha corregido por quedar fuera de su alcance. Conviene revisarlo junto con la duplicación de helpers de roles.
 - `app/admin/users/page.tsx` y otros ficheros arrastran errores de `tsc` preexistentes: 283 errores únicos en el árbol actual, ninguno introducido por la spec 007 (comparado contra `HEAD`).
 - Para probar la UI contra Supabase local: `next dev` con las variables de `supabase status` inyectadas en runtime (anulando las remotas de `.env.local`). `npm run dev` a secas usa `.env.local` y apunta a producción. El proyecto está vinculado al remoto (`PlanificadorMenus`): usar siempre `--local` en la CLI; la desvinculación hecha en octubre ya no está vigente.
@@ -98,7 +98,6 @@ Actualmente la aplicación permite:
 
 ## Decisiones pendientes
 
-- **Cerrar spec 007 (T9), en este orden:** (1) crear `CRON_SECRET` en Vercel solo para Production, con un valor aleatorio propio (`openssl rand -hex 32`) y marcado como sensible; (2) comprobar que `FREEZER_ALERT_RECIPIENTS` en Vercel contiene las direcciones deseadas, porque ya no existe lista por defecto; (3) solo entonces desplegar; (4) revisar en los registros que la ejecución de las 08:00 UTC deja de dar 403. Si se despliega antes del paso 1, el cron seguirá dando 403, sin empeorar.
 - Decidir qué hacer con las listas de administradores por correo en el código (ver problemas conocidos).
 - Corregir la configuración de Jest.
 - Revisar la duplicación de helpers de roles y permisos entre `lib/auth.ts` y `lib/auth-client.ts`.
