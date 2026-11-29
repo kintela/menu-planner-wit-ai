@@ -72,9 +72,11 @@ test("la migración es posterior al singleton y no altera migraciones existentes
   const sql = migrationSql()
   const nombres = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort()
   const version = "20261117000000"
+  const singleton = nombres.findIndex((nombre) => nombre.startsWith("20261025100000_"))
+  assert.ok(singleton >= 0, "debe existir la migración del singleton")
   assert.ok(
-    nombres.indexOf("20261117000000_crear_avisos_elementos_cajon.sql") === nombres.length - 1,
-    "debe ser la última migración",
+    nombres.indexOf("20261117000000_crear_avisos_elementos_cajon.sql") > singleton,
+    "debe ser posterior a la migración del singleton",
   )
   assert.ok(version > "20261025100000", "debe ser posterior al singleton del congelador")
   // No toca objetos preexistentes del congelador ni la baseline.
