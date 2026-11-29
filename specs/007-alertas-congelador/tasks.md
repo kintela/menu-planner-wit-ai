@@ -584,7 +584,7 @@
    con TLS. (4) El comportamiento en producción depende de T9: hasta que exista
    `CRON_SECRET` y se despliegue, el cron sigue recibiendo `403`.
 
-9. **T9 — Entrega y puesta en producción.** RF-1, RF-7. Tarea de coordinación,
+9. **T9 — Entrega y puesta en producción. — HECHA (2026-11-18).** RF-1, RF-7. Tarea de coordinación,
    no de código. Indicar al usuario el orden obligatorio: **primero** crear
    `CRON_SECRET` en Vercel y aplicar la migración en remoto, **después**
    desplegar. Tras el despliegue, comprobar en los registros de la tarea
@@ -592,3 +592,34 @@
    **Hecho cuando:** el usuario confirma secreto y migración en remoto, y queda
    registrada la primera ejecución programada con su resultado. Advertir de que
    ese primer aviso incluirá los once elementos acumulados.
+
+   **Evidencia T9 (2026-11-18).** Orden respetado: el usuario creó `CRON_SECRET`
+   en Vercel solo para Production (comprobado con `vercel env ls`, nombres y
+   entornos, nunca valores) y confirmó que `FREEZER_ALERT_RECIPIENTS` contiene
+   los destinatarios; la migración `20261117000000` ya constaba en remoto desde
+   T3. **Después** se publicó el commit `59cd09a` en `dev` y `main` y Vercel
+   desplegó producción (`Ready`). El cron sigue registrado según
+   `vercel crons ls` (`/api/cron/freezer-alerts`, `0 8 * * *`).
+
+   **Primera ejecución programada:** `2026-11-18 08:00:25 UTC`, `GET
+   /api/cron/freezer-alerts` → **`200`** en el despliegue nuevo (antes, `403`
+   diario desde febrero). El registro de producción quedó con **11 filas** con
+   ese mismo instante (`08:00:25.637`), igual al número de elementos por encima
+   del umbral; como el diseño libera los reclamos si el envío falla y respondería
+   `500`, esas filas acreditan que el servidor SMTP aceptó el mensaje. **El
+   usuario confirmó la recepción** del correo «Elementos congelados 2 meses o
+   más» con los 11 elementos. Diagnóstico hecho solo en lectura (logs de Vercel
+   y consultas `GET` a producción).
+
+   **Nota operativa para quien mire los logs:** la vista «Runtime Logs» de Vercel
+   solo muestra lo que la función escribe por consola, y la ruta no escribe nada
+   cuando todo va bien; la ejecución aparece en «Request Logs». Con la CLI hay
+   que indicar `--branch main`, porque por defecto filtra por la rama git actual.
+
+   **Observación menor, preexistente y no corregida:** en el correo, un cajón con
+   `posicion = 0` se muestra sin «(pos. 0)», porque la etiqueta solo se añade si
+   la posición es verdadera. Es el mismo criterio que tenía la ruta antigua y que
+   usa la página `/admin`.
+
+   **La spec 007 queda cerrada.** Los 11 elementos avisados no volverán a avisarse
+   hasta su recordatorio, 30 días naturales después.
