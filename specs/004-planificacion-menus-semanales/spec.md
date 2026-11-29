@@ -49,6 +49,9 @@ Consolidar la planificación semanal para que cada persona autenticada organice 
 - RF-28: EL SISTEMA preserva las asociaciones necesarias para mostrar el uso de recetas en menús y bloquea la eliminación de cualquier receta que continúe incluida en un menú guardado.
 - RF-29: SI una receta solicitada no existe, no es pública o no resulta accesible, o SI un menú de origen no existe, no pertenece al propietario objetivo o no resulta accesible para el actor, ENTONCES EL SISTEMA falla de forma segura, no copia ni altera datos y no revela si existe un recurso ajeno.
 - RF-30: SI una solicitud intenta guardar días, tipos de comida, órdenes de plato, fechas o duplicados fuera de la estructura semanal definida, ENTONCES EL SISTEMA la rechaza sin alterar el menú guardado.
+- RF-31 (2026-11-28, issue #46): CUANDO se recuperan menús históricos incompatibles, EL SISTEMA adapta sus fechas y huecos al formato semanal vigente y conserva sus recetas, marcas y datos asociados, sin descartar información silenciosamente.
+- RF-32 (2026-11-28, issue #46): SI la adaptación encuentra menús o platos que compiten por el mismo destino, ENTONCES EL SISTEMA conserva la información de ambos y detiene la adaptación de forma segura cuando no pueda resolver el conflicto sin pérdida.
+- RF-33 (2026-11-28, issue #46): CUANDO se restablece el planificador tras la adaptación, EL SISTEMA permite consultar los menús autorizados y guardar o vaciar semanas editables, manteniendo las comprobaciones de sesión, propiedad y permisos existentes.
 
 ## Requisitos no funcionales
 - Seguridad y privacidad: toda lectura y escritura de menús requiere autenticación y autorización efectiva en servidor, con mínimo privilegio y protección persistente por propietario; las capacidades de cliente solo mejoran la experiencia y no actúan como barrera de seguridad.
@@ -79,6 +82,9 @@ Consolidar la planificación semanal para que cada persona autenticada organice 
 - Etiquetas públicas iguales o ausentes en la selección administrativa deben poder distinguirse sin revelar datos personales ni identificadores internos.
 - Un cambio de rol, cierre o caducidad de sesión durante una operación provoca una nueva comprobación autoritativa y el rechazo seguro si el permiso ya no existe.
 - Los datos históricos que no cumplan unicidad, fechas semanales o huecos válidos deben detectarse y tratarse de forma explícita; no se descartan ni corrigen silenciosamente.
+- Un menú histórico iniciado en domingo puede corresponder al lunes siguiente según la selección usada por el planificador anterior; la adaptación debe respetar esa equivalencia y comprobar si ya existe un menú de destino.
+- Un plato histórico con orden cero puede coincidir con un primer plato ya ocupado; la adaptación debe conservar ambos si existe un hueco compatible libre y detenerse si no lo hay.
+- Un menú histórico vacío puede coincidir con otro de la misma semana; la adaptación debe conservar la información relevante de ambos y no sustituir ni borrar platos del menú ocupado.
 
 ## Fuera de alcance
 - Generación automática, aleatoria o mediante inteligencia artificial de menús, incluida la regeneración de días y las estrategias nutricionales.
@@ -89,7 +95,7 @@ Consolidar la planificación semanal para que cada persona autenticada organice 
 - Añadir más comidas, tentempiés, postres o huecos configurables, o cambiar los tres huecos fijos por día.
 - Permitir edición de semanas pasadas, incluso por administradores.
 - Acceso público, anónimo o mediante enlace a cualquier menú semanal.
-- Corregir datos históricos u operar sobre entornos remotos.
+- Operar sobre entornos remotos sin la autorización y el procedimiento correspondientes.
 
 ## Criterios de finalización
 - Todos los RF cuentan con evidencia verificable y con una demostración de los flujos principales para visitante, `user_restricted`, `user_full`, administrador, propietario y usuario ajeno.
@@ -102,6 +108,7 @@ Consolidar la planificación semanal para que cada persona autenticada organice 
 - Se comprueba que la selección administrativa no expone datos personales innecesarios y que propietarios con etiquetas públicas coincidentes pueden distinguirse de forma segura.
 - Se demuestra que cualquier receta pública, propia o ajena, puede añadirse sin exponer más información del autor, y que las asociaciones y el bloqueo de borrado de recetas usadas permanecen intactos.
 - Cualquier incompatibilidad histórica recibe un tratamiento explícito que preserva los datos válidos existentes.
+- La adaptación histórica del issue #46 se valida con casos de fechas antiguas, órdenes cero, colisiones y fallos sin pérdida parcial; el planificador recupera lectura, guardado y vaciado autorizados.
 
 ## Dudas abiertas
 - No hay dudas funcionales bloqueantes. Las decisiones confirmadas fijan actores, permisos, recetas disponibles, zona horaria, estructura semanal, edición temporal, guardado explícito, reutilización, protección de cambios pendientes, vaciado y semántica de la marca de congelador.

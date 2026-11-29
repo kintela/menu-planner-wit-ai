@@ -1,5 +1,32 @@
 # Plan — Planificación de menús semanales
 
+## Adenda de reparación — issue #46 (2026-11-28)
+
+**Estado:** spec RF-31–RF-33 y esta adenda con sus tareas aprobadas por el usuario. Las secciones posteriores describen el plan histórico de la implementación inicial; para esta reparación prevalece esta adenda.
+
+### Diagnóstico y alcance
+
+La base de producción registra las migraciones semanales `20261025050000`–`20261025090000`, pero la inspección de solo lectura detectó ausentes `user_profiles.planner_ref`, su unicidad y protección, las RPC de guardado y vaciado y restricciones de integridad de menús. Sí existen las RPC de lectura y resolución. La causa de esta discrepancia aún no está determinada y el registro de migración no demuestra que su contenido se ejecutara íntegramente.
+
+Hay nueve menús históricos con inicio en domingo y cinco platos con orden cero. El código anterior buscaba para una semana el lunes y el domingo anterior; se usará esa equivalencia, preservando los índices de día. Una comida con orden cero coincide con una comida de orden uno y tiene libre el segundo hueco. Un menú dominical vacío coincide con un menú del lunes siguiente que tiene tres platos. Todos los casos detectados son pasados. Las comprobaciones son una instantánea: se repetirán bajo bloqueo y se detendrá el cambio si los datos o el esquema difieren de los supuestos seguros.
+
+### Reparación propuesta
+
+1. Auditar en solo lectura los objetos, grants, policies, restricciones y dependencias semanales comparándolos con las migraciones `50000`–`90000`, incluidas sus definiciones finales, para evitar reintroducir helpers públicos antiguos o debilitar la allowlist y RLS. Comprobar integridad, metadatos y referencias de los registros históricos; no copiar datos personales a los tests, logs ni al repositorio.
+2. Preparar una migración nueva y versionada que no edite ni reaplique migraciones anteriores. Debe funcionar tanto en una base local ya correcta como en una base con la discrepancia detectada; verificar las definiciones y abortar ante objetos existentes incompatibles en lugar de sobrescribirlos a ciegas. Incluir las precondiciones y los bloqueos necesarios, y tratar cambios de datos y esquema atómicamente.
+3. Desplazar cada inicio dominical al lunes siguiente y ajustar su fin al domingo correspondiente, preservando los días, recetas y marcas. Convertir orden cero al primer hueco compatible disponible; ante un primer plato ya ocupado, usar el segundo solo si está libre. Ante un conflicto no contemplado, cambios concurrentes o falta de hueco, abortar sin cambios parciales.
+4. Para la colisión de cabeceras, conservar el menú ocupado y guardar antes en un registro de respaldo privado, con acceso restringido, todos los campos y relaciones de la cabecera vacía que se retire. No retirar una cabecera con platos ni descartar metadatos; si el caso difiere de lo diagnosticado, abortar. Documentar consulta y recuperación del respaldo sin exponerlo por la API pública.
+5. Restituir únicamente los elementos ausentes necesarios para el contrato final: referencia opaca inmutable y única, restricciones y claves, funciones de guardado y vaciado, grants y policies de la versión final aprobada. No reemplazar las funciones de autorización de las migraciones posteriores por versiones anteriores. Comprobar también el resto de dependencias antes de considerar completo el alcance.
+6. Ensayar primero en una base local aislada con datos sintéticos que reproduzcan la discrepancia, y en una base ya actualizada. Cubrir adaptaciones, conservación del respaldo, colisiones, errores con rollback, reejecución segura, concurrencia y matriz de acceso anónimo, propietario, usuario ajeno y administrador. Verificar lectura, guardado, vaciado, fechas, restricciones y permisos reales; no usar `service-role` para eludir RLS.
+7. Preparar una guía de aplicación manual para el usuario: comprobaciones previas, copia de seguridad y recuperación, ventana de aplicación, ejecución y registro correctos de la nueva migración y comprobaciones posteriores. Ninguna escritura en producción se realizará durante el ensayo; su aplicación requiere autorización independiente y la hace el usuario.
+
+### Archivos, validación y efectos
+
+- Nueva migración en `supabase/migrations/`, pruebas `node --test` y, si es necesario, fixtures sintéticos locales: RF-31–RF-33 y regresiones de RF-1–RF-8, RF-12–RF-16, RF-22, RF-27–RF-30.
+- `specs/004-planificacion-menus-semanales/tasks.md`, documentación operativa y `MEMORY.md` según el estado demostrado, sin sobrescribir cambios previos del usuario.
+- Ejecutar tests focales y `node --test`, `npx tsc --noEmit`, `npm run lint` y `git diff --check`; añadir build si se cambian componentes, rutas, APIs, configuración o dependencias. Informar de deuda preexistente y verificaciones no realizadas.
+- Afecta a datos, esquema, autorización y RLS en Supabase; no requiere variables de entorno ni dependencias nuevas, ni cambios de OpenAI, correo, cron o Vercel. El respaldo privado amplía el esquema para conservar la cabecera histórica; su diseño y permisos se revisarán antes de aplicar el SQL.
+
 ## Estado y gate de aprobación
 
 La spec RF-1–RF-30 está aprobada. Este plan y sus tareas quedan **pendientes de aprobación explícita**.
