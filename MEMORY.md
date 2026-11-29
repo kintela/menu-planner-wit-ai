@@ -53,7 +53,7 @@ Actualmente la aplicación permite:
 
 ### Migraciones
 
-- Local y remoto: **al día y coincidentes**, las 14 migraciones de `20261024000000` a `20261117000000` (salida de `supabase migration list --linked` aportada por el usuario el 2026-11-17). La última, `20261117000000_crear_avisos_elementos_cajon.sql`, es de la spec 007. No quedan migraciones pendientes de aplicar.
+- El usuario confirmó el registro de las 14 migraciones de `20261024000000` a `20261117000000`; sin embargo, la auditoría de solo lectura del 2026-11-28 demostró que el esquema remoto no coincidía con el contenido de `20261025050000`. El usuario aplicó y registró en remoto la reparación `20261128000000` del issue #46; los controles iniciales dieron el resultado esperado y el usuario confirmó que el planificador funciona.
 - El singleton de congeladores (`20261025100000`) está vigente también en producción: antes de aplicarlo se comprobó en remoto, en solo lectura, que había un único congelador y que su propietario tenía rol `admin`, las dos guardas de la migración.
 
 ## Decisiones vigentes
@@ -80,6 +80,7 @@ Actualmente la aplicación permite:
 
 ## Problemas conocidos
 
+- La reparación del planificador del issue #46 se aplicó y registró en remoto después de detectar ausencia de `user_profiles.planner_ref`, RPC y restricciones, además de policies y grants antiguos. Los controles aportados por el usuario confirman la columna, ambas RPC, el bloqueo de inserción directa, cero semanas fuera de formato y una cabecera respaldada; el usuario confirmó que la aplicación funciona. La matriz completa de roles se probó en local, no de forma independiente en producción.
 - `next.config.mjs` permite que la build continúe aunque existan errores TypeScript.
 - `npx tsc --noEmit` arrastra deuda preexistente (tests Jest, nodemailer, `vaul`, componentes y páginas históricas).
 - `jest-environment-jsdom` no está declarado o instalado.
