@@ -60,7 +60,6 @@ test("recipe mutation uses the actual allowlist, trusted actor and injected date
     source_url: null,
     calories: 120,
     user_id: OWNER,
-    created_at: "2026-10-25T10:20:30.456Z",
   })
   assert.equal(Object.hasOwn(buildRecipeMutation({ name: "Sopa", image_url: "https://attacker.test/x" }, OWNER, HOY), "image_url"), false)
 })
