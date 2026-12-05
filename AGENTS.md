@@ -90,7 +90,7 @@ Aplicar siempre, sin que el usuario tenga que recordarlo, a toda petición que i
    - **Cambios pequeños**: no requieren spec las correcciones de errores que restauran el comportamiento especificado o claramente esperado, los cambios de documentación, los cambios de estilo sin impacto funcional y las actualizaciones de dependencias de parche. Implementar directamente y, si afectan a una spec, actualizarla al final (paso 4).
    - Si no está claro en qué grupo cae, preguntar al usuario antes de implementar.
 
-3. **Implementación y validación.** Implementar en la rama y validar según «Comandos y verificación». Presentar al usuario los cambios, las validaciones hechas y las pruebas manuales que debe hacer. No hacer commit, push ni merge hasta que el usuario dé la implementación por validada. Antes de esa validación, advertir de que el push a `main` puede desplegar en producción, si aplica; cuando sea así, obtener también autorización explícita para ese despliegue.
+3. **Implementación y validación.** Implementar en la rama y validar según «Comandos y verificación». Presentar al usuario los cambios, las validaciones hechas y las pruebas manuales que debe hacer. No hacer commit, push ni merge hasta que el usuario dé la implementación por validada.
 
 4. **Documentación.** Antes de cerrar, actualizar la documentación afectada (en los cambios grandes, la spec ya está aprobada: aquí se completan la trazabilidad, las tareas y lo que haya cambiado durante la implementación):
 
@@ -99,15 +99,23 @@ Aplicar siempre, sin que el usuario tenga que recordarlo, a toda petición que i
 
    Si el cambio no altera ningún comportamiento documentado, indicarlo en lugar de forzar una actualización.
 
-5. **Cierre al validar.** Cuando el usuario dé por validada la implementación, sin necesidad de que lo pida otra vez:
+5. **Cierre al validar.** Cuando el usuario dé por validada la implementación, sin necesidad de que lo pida otra vez, el cierre termina en `dev`; `main` no se toca salvo que el usuario lo pida (paso 7):
 
-   1. Commit en la rama, separando código y documentación si conviene. El commit principal termina con `Fixes #<n>` para que el issue se cierre al llegar a `main`; los demás usan `Refs #<n>`.
+   1. Commit en la rama, separando código y documentación si conviene. El commit principal termina con `Fixes #<n>` para que el issue se cierre al llegar a `main` (hasta la publicación seguirá abierto); los demás usan `Refs #<n>`.
    2. Push de la rama.
    3. `git checkout dev`, actualizarla con `origin/dev` (solo fast-forward), `git merge --no-ff <rama>` y push de `dev`.
-   4. `git checkout main`, actualizarla con `origin/main` (solo fast-forward), `git merge --no-ff dev` y push de `main`.
-   5. Volver a `dev` y confirmar que no quedan cambios pendientes y que el issue está cerrado.
+   4. Confirmar que no quedan cambios pendientes y que se está en `dev`.
+
+   Si el usuario añade «y a main» al validar, ese mensaje cuenta como autorización explícita y se encadena el paso 7.
 
 6. **Fallos de GitHub.** Si `gh` devuelve errores 5xx, no encadenar más pasos a ciegas: comprobar el estado real (issues creados, ramas, commits y pushes) antes de reintentar, para no duplicar issues ni dejar merges a medias. Si se crea un issue duplicado, cerrarlo como `not planned` con referencia al bueno.
+
+7. **Publicación a `main`.** `main` es producción: el push a `main` puede desplegar en Vercel, así que solo se hace cuando el usuario lo pide de forma explícita («publica», «a producción», «a main»); esa petición es la autorización del despliegue. No publicar por iniciativa propia, porque `dev` puede contener partes de una funcionalidad aún a medias.
+
+   1. Antes, listar al usuario los commits de `dev` que aún no están en `main` (`git log origin/main..dev --oneline`) y avisar si alguno parece incompleto o no debe ser visible todavía.
+   2. `git checkout main`, actualizarla con `origin/main` (solo fast-forward), `git merge --no-ff dev` y push de `main`.
+   3. Volver a `dev`, confirmar que no quedan cambios pendientes y que los issues con `Fixes #<n>` están cerrados (puede tardar unos segundos).
+   4. Comprobar que el despliegue de Vercel se inicia y termina bien, o decir que no se ha podido comprobar.
 
 ## Al terminar una tarea relevante
 
