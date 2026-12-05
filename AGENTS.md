@@ -115,7 +115,11 @@ Aplicar siempre, sin que el usuario tenga que recordarlo, a toda petición que i
    1. Antes, listar al usuario los commits de `dev` que aún no están en `main` (`git log origin/main..dev --oneline`) y avisar si alguno parece incompleto o no debe ser visible todavía.
    2. `git checkout main`, actualizarla con `origin/main` (solo fast-forward), `git merge --no-ff dev` y push de `main`.
    3. Volver a `dev`, confirmar que no quedan cambios pendientes y que los issues con `Fixes #<n>` están cerrados (puede tardar unos segundos).
-   4. Comprobar que el despliegue de Vercel se inicia y termina bien, o decir que no se ha podido comprobar.
+   4. **Comprobar el despliegue en Vercel e informar siempre del resultado**, para que el usuario sepa que ha ido bien:
+      - Estado del commit de `main`: `gh api repos/<owner>/<repo>/commits/<sha>/status --jq '{state,statuses:[.statuses[]|{context,state,target_url}]}'` (contexto `Vercel`).
+      - Detalle del despliegue: `vercel ls` y comprobar que el más reciente es `Production` y su estado es `Ready` (no `Building`, `Queued` ni `Error`).
+      - Si aún está en curso, esperar y repetir (con `Monitor` o un bucle de espera, nunca polling en bucle corto) hasta `Ready` o `Error`.
+      - Dar al usuario el resultado explícito: commit publicado, estado final, entorno, duración y URL. Si falla, decir cuál es el error y no darlo por publicado con éxito. Si no se puede consultar, decirlo en lugar de suponer que fue bien.
 
 ## Al terminar una tarea relevante
 
